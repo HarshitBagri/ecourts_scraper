@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HC Advanced Search</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-indigo-50 to-purple-50 min-h-screen">
+    <div class="container mx-auto p-4 max-w-6xl">
+        <!-- Navigation -->
+        <div class="bg-white rounded-lg shadow-md p-4 mb-6">
+            <div class="flex items-center justify-between">
+                <h2 class="text-xl font-bold text-gray-800">E-Courts Advanced Search</h2>
+                <a href="/" class="text-indigo-600 hover:text-indigo-800 font-medium">← Back to CNR Search</a>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-xl p-6 md:p-8">
+            <header class="text-center mb-8">
+                <h1 class="text-3xl font-bold text-gray-800">High Court Advanced Services</h1>
+                <p class="text-gray-500 mt-2">Case Status Search & Daily Cause List</p>
+            </header>
+
+            <!-- Feature Tabs -->
+            <div class="flex justify-center border-b mb-6">
+                <button id="case-status-tab" class="py-3 px-6 text-lg font-semibold border-b-4 border-indigo-600 text-indigo-600" onclick="switchFeature('case-status')">📋 Case Status</button>
+                <button id="cause-list-tab" class="py-3 px-6 text-lg font-semibold border-b-4 border-transparent text-gray-500" onclick="switchFeature('cause-list')">📅 Cause List</button>
+            </div>
+
+            <!-- Status Messages -->
+            <div id="status-msg" class="hidden mb-4 p-3 rounded"></div>
+
+            <!-- CASE STATUS SECTION -->
+            <div id="case-status-section" class="feature-section">
+                <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6">
+                    <p class="text-sm text-blue-700">Search cases by type, year, and status (Pending/Disposed)</p>
+                </div>
+
+                <form id="caseStatusForm" class="space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">High Court *</label>
+                            <select id="cs-state" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" onchange="loadBenches('cs')" required>
+                                <option value="">Select High Court</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Bench *</label>
+                            <select id="cs-bench" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" onchange="loadCaseTypes()" disabled required>
+                                <option value="">First select a High Court</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Case Type *</label>
+                            <select id="cs-case-type" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" disabled required>
+                                <option value="">First select a Bench</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Year *</label>
+                            <input type="number" id="cs-year" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" placeholder="2025" min="2000" max="2099" required>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Case Status *</label>
+                        <div class="flex gap-6">
+                            <label class="flex items-center cursor-pointer">
+                                <input type="radio" name="cs-status" value="Pending" checked class="mr-2 w-4 h-4 text-indigo-600"> 
+                                <span class="text-gray-700">Pending Cases</span>
+                            </label>
+                            <label class="flex items-center cursor-pointer">
+                                <input type="radio" name="cs-status" value="Disposed" class="mr-2 w-4 h-4 text-indigo-600"> 
+                                <span class="text-gray-700">Disposed Cases</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Captcha *</label>
+                            <div class="flex items-center gap-3 mb-2">
+                                <div class="border-2 border-gray-300 rounded-lg p-2 bg-gray-50">
+                                    <img id="cs-captcha-img" class="rounded" src="" alt="Captcha" style="display:none; height: 50px;">
+                                    <span id="cs-captcha-loading" class="text-gray-500 text-sm">Loading captcha...</span>
+                                </div>
+                                <button type="button" onclick="refreshCaptcha('cs')" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-gray-700 font-medium transition">🔄 Refresh</button>
+                            </div>
+                            <input type="text" id="cs-captcha" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" placeholder="Enter captcha text" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="cs-submit-btn" class="w-full bg-indigo-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-indigo-700 transition shadow-md">🔍 Search Cases</button>
+                </form>
+
+                <div id="cs-results" class="mt-8 hidden">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-xl font-bold text-gray-800">Search Results</h3>
+                        <span id="cs-count" class="text-sm text-gray-600"></span>
+                    </div>
+                    <div id="cs-results-content" class="overflow-x-auto"></div>
+                </div>
+            </div>
+
+            <!-- CAUSE LIST SECTION -->
+            <div id="cause-list-section" class="feature-section hidden">
+                <div class="bg-green-50 border-l-4 border-green-500 p-4 mb-6">
+                    <p class="text-sm text-green-700">View daily cause list - cases scheduled for hearing on a specific date</p>
+                </div>
+
+                <form id="causeListForm" class="space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">High Court *</label>
+                            <select id="cl-state" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500" onchange="loadBenches('cl')" required>
+                                <option value="">Select High Court</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Bench *</label>
+                            <select id="cl-bench" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500" disabled required>
+                                <option value="">First select a High Court</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Date *</label>
+                            <input type="date" id="cl-date" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500" required>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Captcha *</label>
+                            <div class="flex items-center gap-3 mb-2">
+                                <div class="border-2 border-gray-300 rounded-lg p-2 bg-gray-50">
+                                    <img id="cl-captcha-img" class="rounded" src="" alt="Captcha" style="display:none; height: 50px;">
+                                    <span id="cl-captcha-loading" class="text-gray-500 text-sm">Loading captcha...</span>
+                                </div>
+                                <button type="button" onclick="refreshCaptcha('cl')" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-gray-700 font-medium transition">🔄 Refresh</button>
+                            </div>
+                            <input type="text" id="cl-captcha" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500" placeholder="Enter captcha text" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="cl-submit-btn" class="w-full bg-green-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-green-700 transition shadow-md">📅 Get Cause List</button>
+                </form>
+
+                <div id="cl-results" class="mt-8 hidden">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-xl font-bold text-gray-800">Cause List</h3>
+                        <span id="cl-count" class="text-sm text-gray-600"></span>
+                    </div>
+                    <div id="cl-results-content" class="overflow-x-auto"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API = 'http://localhost:5000/api';
+        let sessions = { cs: null, cl: null };
+        let currentStateCode = { cs: null, cl: null };
+
+        function showStatus(msg, type) {
+            const el = document.getElementById('status-msg');
+            el.textContent = msg;
+            el.className = `p-3 rounded mb-4 ${type === 'error' ? 'bg-red-100 text-red-700 border border-red-300' : type === 'success' ? 'bg-green-100 text-green-700 border border-green-300' : 'bg-blue-100 text-blue-700 border border-blue-300'}`;
+            el.classList.remove('hidden');
+            setTimeout(() => el.classList.add('hidden'), 5000);
+        }
+
+        function switchFeature(feature) {
+            document.querySelectorAll('.feature-section').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`${feature}-section`).classList.remove('hidden');
+            
+            document.querySelectorAll('[id$="-tab"]').forEach(el => {
+                el.classList.remove('border-indigo-600', 'text-indigo-600', 'border-green-600', 'text-green-600');
+                el.classList.add('border-transparent', 'text-gray-500');
+            });
+            
+            const activeTab = document.getElementById(`${feature}-tab`);
+            const color = feature === 'case-status' ? 'indigo' : 'green';
+            activeTab.classList.add(`border-${color}-600`, `text-${color}-600`);
+            activeTab.classList.remove('border-transparent', 'text-gray-500');
+        }
+
+        async function initSession(prefix) {
+            try {
+                const resp = await fetch(`${API}/init-session/high_court`);
+                const data = await resp.json();
+                if (data.success) {
+                    sessions[prefix] = data.session_id;
+                    document.getElementById(`${prefix}-captcha-img`).src = data.captcha_image;
+                    document.getElementById(`${prefix}-captcha-img`).style.display = 'block';
+                    document.getElementById(`${prefix}-captcha-loading`).style.display = 'none';
+                }
+            } catch (e) {
+                showStatus('Error loading captcha: ' + e.message, 'error');
+            }
+        }
+
+        function refreshCaptcha(prefix) {
+            document.getElementById(`${prefix}-captcha-loading`).style.display = 'inline';
+            document.getElementById(`${prefix}-captcha-img`).style.display = 'none';
+            initSession(prefix);
+        }
+
+        async function loadStates() {
+            try {
+                const resp = await fetch(`${API}/get-state-codes`);
+                const data = await resp.json();
+                if (data.success) {
+                    const csSelect = document.getElementById('cs-state');
+                    const clSelect = document.getElementById('cl-state');
+                    data.data.forEach(state => {
+                        csSelect.innerHTML += `<option value="${state.value}">${state.label}</option>`;
+                        clSelect.innerHTML += `<option value="${state.value}">${state.label}</option>`;
+                    });
+                }
+            } catch (e) {
+                showStatus('Failed to load High Courts list', 'error');
+            }
+        }
+
+        async function loadBenches(prefix) {
+            const stateCode = document.getElementById(`${prefix}-state`).value;
+            if (!stateCode) return;
+
+            currentStateCode[prefix] = stateCode;
+            const benchSelect = document.getElementById(`${prefix}-bench`);
+            benchSelect.disabled = true;
+            benchSelect.innerHTML = '<option value="">Loading benches...</option>';
+
+            try {
+                const resp = await fetch(`${API}/fill-hc-bench`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ state_code: stateCode, session_id: sessions[prefix] })
+                });
+                const data = await resp.json();
+                if (data.success) {
+                    benchSelect.innerHTML = '<option value="">Select Bench</option>';
+                    data.data.forEach(bench => {
+                        if (bench.value !== '0') {
+                            benchSelect.innerHTML += `<option value="${bench.value}">${bench.label}</option>`;
+                        }
+                    });
+                    benchSelect.disabled = false;
+                } else {
+                    showStatus('Failed to load benches', 'error');
+                    benchSelect.innerHTML = '<option value="">Error loading benches</option>';
+                }
+            } catch (e) {
+                showStatus('Error: ' + e.message, 'error');
+                benchSelect.innerHTML = '<option value="">Error loading benches</option>';
+            }
+        }
+
+        async function loadCaseTypes() {
+            const stateCode = currentStateCode.cs;
+            const courtCode = document.getElementById('cs-bench').value;
+            if (!courtCode) return;
+
+            const caseTypeSelect = document.getElementById('cs-case-type');
+            caseTypeSelect.disabled = true;
+            caseTypeSelect.innerHTML = '<option value="">Loading case types...</option>';
+
+            try {
+                const resp = await fetch(`${API}/fill-hc-case-type`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ state_code: stateCode, court_code: courtCode, session_id: sessions.cs })
+                });
+                const data = await resp.json();
+                if (data.success) {
+                    caseTypeSelect.innerHTML = '<option value="">Select Case Type</option>';
+                    data.data.forEach(type => {
+                        if (type.value !== '0') {
+                            caseTypeSelect.innerHTML += `<option value="${type.value}">${type.label}</option>`;
+                        }
+                    });
+                    caseTypeSelect.disabled = false;
+                } else {
+                    showStatus('Failed to load case types', 'error');
+                    caseTypeSelect.innerHTML = '<option value="">Error loading case types</option>';
+                }
+            } catch (e) {
+                showStatus('Error: ' + e.message, 'error');
+                caseTypeSelect.innerHTML = '<option value="">Error loading case types</option>';
+            }
+        }
+
+        document.getElementById('caseStatusForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('cs-submit-btn');
+            btn.disabled = true;
+            btn.innerHTML = '⏳ Searching...';
+
+            const payload = {
+                session_id: sessions.cs,
+                state_code: currentStateCode.cs,
+                court_code: document.getElementById('cs-bench').value,
+                case_type: document.getElementById('cs-case-type').value,
+                search_year: document.getElementById('cs-year').value,
+                captcha: document.getElementById('cs-captcha').value,
+                status_filter: document.querySelector('input[name="cs-status"]:checked').value
+            };
+
+            try {
+                const resp = await fetch(`${API}/search-hc-case-status`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await resp.json();
+                if (data.success) {
+                    displayCaseStatusResults(data.data);
+                    showStatus(`Found ${data.data.length} cases`, 'success');
+                    document.getElementById('cs-captcha').value = '';
+                } else {
+                    showStatus(data.error, 'error');
+                    refreshCaptcha('cs');
+                }
+            } catch (e) {
+                showStatus('Search failed: ' + e.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '🔍 Search Cases';
+            }
+        });
+
+        document.getElementById('causeListForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('cl-submit-btn');
+            btn.disabled = true;
+            btn.innerHTML = '⏳ Fetching...';
+
+            const date = document.getElementById('cl-date').value;
+            const [year, month, day] = date.split('-');
+            const formattedDate = `${day}-${month}-${year}`;
+
+            const payload = {
+                session_id: sessions.cl,
+                state_code: currentStateCode.cl,
+                court_code: document.getElementById('cl-bench').value,
+                causelist_date: formattedDate,
+                captcha: document.getElementById('cl-captcha').value
+            };
+
+            try {
+                const resp = await fetch(`${API}/get-hc-cause-list`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await resp.json();
+                if (data.success) {
+                    displayCauseListResults(data.data);
+                    showStatus(`Found ${data.data.length} cases on cause list`, 'success');
+                    document.getElementById('cl-captcha').value = '';
+                } else {
+                    showStatus(data.error, 'error');
+                    refreshCaptcha('cl');
+                }
+            } catch (e) {
+                showStatus('Fetch failed: ' + e.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '📅 Get Cause List';
+            }
+        });
+
+        function displayCaseStatusResults(cases) {
+            const container = document.getElementById('cs-results-content');
+            document.getElementById('cs-count').textContent = `${cases.length} case(s) found`;
+            
+            let html = '<table class="min-w-full bg-white border rounded-lg shadow-sm"><thead class="bg-indigo-100"><tr>';
+            
+            if (cases && cases.length > 0) {
+                const keys = Object.keys(cases[0]);
+                keys.forEach(key => {
+                    html += `<th class="py-3 px-4 border text-left font-semibold text-gray-700">${key}</th>`;
+                });
+                html += '</tr></thead><tbody>';
+                
+                cases.forEach((c, idx) => {
+                    html += `<tr class="${idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'} hover:bg-indigo-50 transition">`;
+                    keys.forEach(key => {
+                        html += `<td class="py-2 px-4 border text-sm">${c[key] || '-'}</td>`;
+                    });
+                    html += '</tr>';
+                });
+                html += '</tbody></table>';
+            } else {
+                html = '<div class="text-center py-12 text-gray-500"><p class="text-lg">No cases found</p></div>';
+            }
+            
+            container.innerHTML = html;
+            document.getElementById('cs-results').classList.remove('hidden');
+            document.getElementById('cs-results').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function displayCauseListResults(cases) {
+            const container = document.getElementById('cl-results-content');
+            document.getElementById('cl-count').textContent = `${cases.length} case(s) listed`;
+            
+            let html = '<table class="min-w-full bg-white border rounded-lg shadow-sm"><thead class="bg-green-100"><tr>';
+            
+            if (cases && cases.length > 0) {
+                const keys = Object.keys(cases[0]);
+                keys.forEach(key => {
+                    html += `<th class="py-3 px-4 border text-left font-semibold text-gray-700">${key}</th>`;
+                });
+                html += '</tr></thead><tbody>';
+                
+                cases.forEach((c, idx) => {
+                    html += `<tr class="${idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'} hover:bg-green-50 transition">`;
+                    keys.forEach(key => {
+                        html += `<td class="py-2 px-4 border text-sm">${c[key] || '-'}</td>`;
+                    });
+                    html += '</tr>';
+                });
+                html += '</tbody></table>';
+            } else {
+                html = '<div class="text-center py-12 text-gray-500"><p class="text-lg">No cases listed for this date</p></div>';
+            }
+            
+            container.innerHTML = html;
+            document.getElementById('cl-results').classList.remove('hidden');
+            document.getElementById('cl-results').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadStates();
+            initSession('cs');
+            initSession('cl');
+        });
+    </script>
+</body>
+</html>
